@@ -116,6 +116,12 @@ ph50d28m=acos(2/pi)
 BromleyMollweide(C)=EachScale(Mollweide(C),pi/2**1.5,2**1.5/pi)
 CrasterParabolic(C)=(3/pi)**0.5*real(C)*(2*cos(imag(2*C/3))-1)+I*(3*pi)**0.5*sin(imag(C)/3)
 QuarticAuthalic(C)=real(C)*cos(imag(C))/cos(imag(C)/2)+I*(2*sin(imag(C)/2))
+Eck4Th(th,phi)=th+sin(th)*cos(th)+2*sin(th)-(2+pi/2)*sin(phi)
+Newton_Eck4Th(th,phi)=abs(Eck4Th(th,phi))<1e-12?th:Newton_Eck4Th(th-Eck4Th(th,phi)/((Eck4Th(th+1e-8,phi)-Eck4Th(th-1e-8,phi))/2/1e-8),phi)
+EckertIV(C)=(th=Newton_Eck4Th(0,imag(C)),2/(pi*(4+pi))**0.5*real(C)*(1+cos(th))+I*2*(pi/(4+pi))**0.5*sin(th))
+Eck6Th(th,phi)=th+sin(th)-(1+pi/2)*sin(phi)
+Newton_Eck6Th(th,phi)=abs(Eck6Th(th,phi))<1e-12?th:Newton_Eck6Th(th-Eck6Th(th,phi)/((Eck6Th(th+1e-8,phi)-Eck6Th(th-1e-8,phi))/2/1e-8),phi)
+EckertVI(C)=(th=Newton_Eck6Th(0,imag(C)),(2+pi)**-0.5*real(C)*(1+cos(th))+I*2/(2+pi)**0.5*th)
 InvSinusoidal(xy)=(x=real(xy),y=imag(xy),x/cos(y)+I*y)
 InvMollweide(xy)=(x=real(xy),y=imag(xy),th=asin(y/2**0.5),pi/2**1.5*x/cos(th)+I*asin((2*th+sin(2*th))/pi))
 TSinusoidal(C)=(lam=real(C),phi=imag(C),B=cos(phi)*sin(lam),asin(B)+I*(cos(asin(B))*atan2(tan(phi),cos(lam))))
@@ -515,14 +521,17 @@ InvEaPolyparabolicMesh(xy,a)=(phi=xy2phi_Pp(a*real(xy)**2,imag(xy)),lam=real(xy)
 #plot 'full-15.dat' using (C=($1+I*$2)*RPD,xy=EaParabolicYanking(Mollweide(C),4**-2),real(xy)):(imag(xy)) w l, WORLDMAP using (C=($1+I*$2)*RPD,xy=EaParabolicYanking(Mollweide(C),4**-2),real(xy)):(imag(xy)) w l
 #plot 'full-15.dat' using (C=($1+I*$2)*RPD,xy=InvEaParabolicYanking(Mollweide(C),-4**-2),real(xy)):(imag(xy)) w l, WORLDMAP using (C=($1+I*$2)*RPD,xy=InvEaParabolicYanking(Mollweide(C),-4**-2),real(xy)):(imag(xy)) w l
 #plot 'full-15.dat' using (C=($1+I*$2)*RPD,xy=InvEaPolyparabolicMesh(Sinusoidal(C),-0.06),real(xy)):(imag(xy)) w l, WORLDMAP using (C=($1+I*$2)*RPD,xy=InvEaPolyparabolicMesh(Sinusoidal(C),-0.06),real(xy)):(imag(xy)) w l
-#          meanmaxangdef   unbshearenergy   meanabslogshear  meansqlogshear
-#Mollweide 32.3deg         0.744            0.593            0.595
-#Hammer    35.7deg         0.790            0.654            0.678
-#LambertCy 30.9deg         may not converge 0.614            1.09
-#ComplEG   32.4deg         0.660            0.591            0.542
-#SM1       32.6deg         0.630            0.592            0.520
-#SM1varCEG 32.2deg         0.647            0.586            0.529
-#SM2       33.2deg         0.663            0.604            0.549
+#            meanmaxangdef   unbshearenergy   meanabslogshear  meansqlogshear
+#Mollweide   32.3deg         0.744            0.593            0.595
+#Hammer      35.7deg         0.790            0.654            0.678
+#LambertCyEa 30.9deg         may not converge 0.614            1.09
+#GallPeters  33.0deg         may not converge 0.618            0.717
+#EckertIV    28.7deg         may not converge 0.528            0.514
+#EckertVI    32.4deg         may not converge 0.593            0.559
+#ComplEG     32.4deg         0.660            0.591            0.542
+#SM1         32.6deg         0.630            0.592            0.520
+#SM1varCEG   32.2deg         0.647            0.586            0.529
+#SM2         33.2deg         0.663            0.604            0.549
 
 
 #Baseball projection, alpha version
@@ -636,13 +645,15 @@ bscale(C)=(aplusb(C)-aminusb(C))/2
 #boundedabsareaerror(C)=max(1-areascale(C),1-areascale(C)**-1)
 #unboundedabsareaerror(C)=max(areascale(C)-1,areascale(C)**-1-1)  #神谷(2012)
 #
-#logarithmic strain
+#logarithmic strain (a.k.a. Kavrayskiy's type)
 logareastrain(C)=log(areascale(C))
 abslogareastrain(C)=abs(logareastrain(C))
 sqlogareastrain(C)=logareastrain(C)**2
 logshearstrain(C)=log(ascale(C)/bscale(C))
 abslogshearstrain(C)=abs(logshearstrain(C))
 sqlogshearstrain(C)=logshearstrain(C)**2
+#airykavrayskiy(C)=(sqlogareastrain(C)+sqlogshearstrain(C))/2
+airykavrayskiy(C)=log(ascale(C))**2+log(bscale(C))**2
 #
 #a/b+b/a=a2b2/areascale
 #a/b+b/a-2=a2b2/areascale-2=(a2b2-2*areascale)/areascale=((a-b)/areascale**0.5)**2 せん断ひずみエネルギーとして採用
@@ -655,11 +666,11 @@ unboundedareaenergy(C)=areascale(C)+1/areascale(C)-2
 #全体の面積を正積図法と合わせるようにすると面積ひずみエネルギーが最小に近くなる
 #NStereo(C)/2**0.5*1.04,NAzEd(C)/pi*2**1.5*1.004
 #→理想のひずみエネルギー定義はこれで最小になったりしてほしい気分だが深入りしない（対数ひずみかな？）
-#神谷(2012)「一般には、ハンメル図法はモルワイデ図法より優れていると評価されている」
-#今回のせん断ひずみエネルギー定義だとハンメル図法は3.162、モルワイデ図法は2.974
+#神谷(2012)「一般には、ハンメル図法はモルワイデ図法より優れていると評価されている」本当？
+#今回のせん断ひずみエネルギー定義だとハンメル図法は0.790、モルワイデ図法は0.744
 #しかしハンメル図法はx方向に引き伸ばされすぎのきらいがあり
-#Briesemeisterの比率(1.75/2)を採用すると2.872、0.77の比率で2.777
-#モルワイデ図法の方を調整すると0.77の比率で2.607（1°メッシュで特異点付近の近似が十分か？）
+#Briesemeisterの比率(1.75/2)を採用すると0.718、0.77の比率で0.694
+#モルワイデ図法の方を調整すると0.77の比率で0.652
 #モルワイデ図法のせん断ひずみが発散するところが嫌われているのはわかるが、積分すると収束する程度の特異点である
 #エイトフ図法は比率0.79、エイトフ変換平射は比率0.82
 }
