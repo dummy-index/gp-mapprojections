@@ -33,6 +33,7 @@ if (exist("WORLDMAP")==0) {
 #C:conic
 #HS:hemisphere in a square, WS: world in a square, WT: world in a triangle, WE: world in an ellipse
 #G:generalized (ex. Lagrange(): by Lambert, LagrangeG(): generalized version by Lagrange)
+#SP0:standard parallel φ_0 = 0°
 
 #変数 Variables
 #C: 緯度経度, xy: 変換後平面座標, C1/C2/z/...: 一時変数
@@ -77,7 +78,7 @@ InvCyEd(xy)=xy
 InvMercator(xy)=real(xy)+I*(atan(sinh(imag(xy))))
 InvCentralCy(xy)=real(xy)+I*(atan(imag(xy)))
 InvLambertCyEa(xy)=real(xy)+I*(asin(imag(xy)))
-TCyEd(C)=(lam=real(C),phi=imag(C),B=cos(phi)*sin(lam),asin(B)+I*(atan2(tan(phi),cos(lam))))
+TCyEd(C)=(lam=real(C),phi=imag(C),B=cos(phi)*sin(lam),asin(B)+I*(atan2(tan(phi),cos(lam))))  #Cassini
 TMercator(C)=(lam=real(C),phi=imag(C),B=cos(phi)*sin(lam),B*B==1?NaN:0.5*log((1+B)/(1-B))+I*(atan2(tan(phi),cos(lam))))
 TLambertCyEa(C)=(lam=real(C),phi=imag(C),B=cos(phi)*sin(lam),B+I*(atan2(tan(phi),cos(lam))))
 InvTCyEd(xy)=(x=real(xy),y=imag(xy),phi=asin(sin(y)*cos(x)),lam=atan2(tan(x),cos(y)),lam+I*phi)
@@ -113,17 +114,22 @@ Mollweide(C)=(th=Newton_MollTh(0,imag(C)),2**1.5/pi*real(C)*cos(th)+I*(2**0.5*si
 # -> phi=0.7109888814838442
 ph40d44m=40.73666218975136*RPD
 ph50d28m=acos(2/pi)
-BromleyMollweide(C)=EachScale(Mollweide(C),pi/2**1.5,2**1.5/pi)
+#BromleyMollweide(C)=EachScale(Mollweide(C),pi/2**1.5,2**1.5/pi)
+BromleyMollweide(C)=(th=Newton_MollTh(0,imag(C)),real(C)*cos(th)+I*(4/pi*sin(th)))
+MollweideSP0(C)=BromleyMollweide(C)
 CrasterParabolic(C)=(3/pi)**0.5*real(C)*(2*cos(imag(2*C/3))-1)+I*(3*pi)**0.5*sin(imag(C)/3)
 QuarticAuthalic(C)=real(C)*cos(imag(C))/cos(imag(C)/2)+I*(2*sin(imag(C)/2))
 Eck4Th(th,phi)=th+sin(th)*cos(th)+2*sin(th)-(2+pi/2)*sin(phi)
 Newton_Eck4Th(th,phi)=abs(Eck4Th(th,phi))<1e-12?th:Newton_Eck4Th(th-Eck4Th(th,phi)/((Eck4Th(th+1e-8,phi)-Eck4Th(th-1e-8,phi))/2/1e-8),phi)
 EckertIV(C)=(th=Newton_Eck4Th(0,imag(C)),2/(pi*(4+pi))**0.5*real(C)*(1+cos(th))+I*2*(pi/(4+pi))**0.5*sin(th))
+EckertIVSP0(C)=(th=Newton_Eck4Th(0,imag(C)),real(C)*(1+cos(th))/2+I*8/(4+pi)*sin(th))
 Eck6Th(th,phi)=th+sin(th)-(1+pi/2)*sin(phi)
 Newton_Eck6Th(th,phi)=abs(Eck6Th(th,phi))<1e-12?th:Newton_Eck6Th(th-Eck6Th(th,phi)/((Eck6Th(th+1e-8,phi)-Eck6Th(th-1e-8,phi))/2/1e-8),phi)
 EckertVI(C)=(th=Newton_Eck6Th(0,imag(C)),(2+pi)**-0.5*real(C)*(1+cos(th))+I*2/(2+pi)**0.5*th)
 InvSinusoidal(xy)=(x=real(xy),y=imag(xy),x/cos(y)+I*y)
 InvMollweide(xy)=(x=real(xy),y=imag(xy),th=asin(y/2**0.5),pi/2**1.5*x/cos(th)+I*asin((2*th+sin(2*th))/pi))
+InvBromleyMollweide(xy)=(x=real(xy),y=imag(xy),th=asin(y*pi/4),x/cos(th)+I*asin((2*th+sin(2*th))/pi))
+InvMollweideSP0(xy)=InvBromleyMollweide(xy)
 TSinusoidal(C)=(lam=real(C),phi=imag(C),B=cos(phi)*sin(lam),asin(B)+I*(cos(asin(B))*atan2(tan(phi),cos(lam))))
 #WagnerI ~ WagnerVI -> into #Aitoff...
 #Hufnagel projection family is a further develeopment of the parametric angle
@@ -532,6 +538,28 @@ InvEaPolyparabolicMesh(xy,a)=(phi=xy2phi_Pp(a*real(xy)**2,imag(xy)),lam=real(xy)
 #SM1         32.6deg         0.630            0.592            0.520
 #SM1varCEG   32.2deg         0.647            0.586            0.529
 #SM2         33.2deg         0.663            0.604            0.549
+#
+#tear off
+MollweideSP0TwoHemisphere(C)=(real(C)>=0?MollweideSP0(C-pi/2)+pi/2:MollweideSP0(C+pi/2)-pi/2)
+InvMollweideSP0TwoHemisphere(xy)=(real(xy)>=0?InvMollweideSP0(xy-pi/2)+pi/2:InvMollweideSP0(xy+pi/2)-pi/2)
+EckertIVSP0Tearing(C,t)=(e4t_m2h=MollweideSP0TwoHemisphere(C),e4t_h1=t*4/pi*sqrt(1-(abs(real(e4t_m2h))/(pi/2)-1)**2),abs(imag(e4t_m2h))<e4t_h1?e4t_m2h:(e4t_outer=EachScale(e4t_m2h-I*sgn(imag(e4t_m2h))*e4t_h1,1,1/(1-t)),e4t_e4=EachScale(EckertIVSP0(InvMollweideSP0TwoHemisphere(e4t_outer)),1,1-t),e4t_h2=t*4/pi*sqrt(1-(abs(real(e4t_e4))/(pi/2)-1)**2),e4t_e4+I*sgn(imag(e4t_e4))*e4t_h2))
+#do for [i=0:10] { plot 'full-15.dat' using (C=($1+I*$2)*RPD,xy=EckertIVSP0Tearing(C,i/10.0),real(xy)):(imag(xy)) w l, WORLDMAP using (C=($1+I*$2)*RPD,xy=EckertIVSP0Tearing(C,i/10.0),real(xy)):(imag(xy)) w l }
+#set encoding utf8
+#array animetxt1[11]
+#animetxt1[1] = "r = 0.0 → mean ω = 30.2°"
+#animetxt1[2] = "r = 0.1 → mean ω = 30.1°"
+#animetxt1[3] = "r = 0.2 → mean ω = 30.3°"
+#animetxt1[4] = "r = 0.3 → mean ω = 30.5°"
+#animetxt1[5] = "r = 0.4 → mean ω = 30.5°"
+#animetxt1[6] = "r = 0.5 → mean ω = 30.2°"
+#animetxt1[7] = "r = 0.6 → mean ω = 29.7°"
+#animetxt1[8] = "r = 0.7 → mean ω = 28.7°"
+#animetxt1[9] = "r = 0.8 → mean ω = 27.4°"
+#animetxt1[10] = "r = 0.9 → mean ω = 25.5°"
+#animetxt1[11] = "r = 1.0 → mean ω = 21.9°"
+#set terminal pngcairo
+#do for [i=0:10] { set output sprintf('E4Tearing_frame%02d.png',i); set label 1 at first 0,-1.7 animetxt1[i+1]; plot 'full-15.dat' using (C=($1+I*$2)*RPD,xy=EckertIVSP0Tearing(C,i/10.0),real(xy)):(imag(xy)) w l, WORLDMAP using (C=($1+I*$2)*RPD,xy=EckertIVSP0Tearing(C,i/10.0),real(xy)):(imag(xy)) w l }
+# #convert -adjoin -delay 100 E4Tearing_frame??.png E4Tearing.apng
 
 
 #Baseball projection, alpha version
@@ -658,8 +686,9 @@ airykavrayskiy(C)=log(ascale(C))**2+log(bscale(C))**2
 #a/b+b/a=a2b2/areascale
 #a/b+b/a-2=a2b2/areascale-2=(a2b2-2*areascale)/areascale=((a-b)/areascale**0.5)**2 せん断ひずみエネルギーとして採用
 #            ↑Capekのatanの中の式と共通、逆に言えばangledeformはこれをatanでboundしたもの
-#areascale(C)+1/areascale(C)-2 第1項はピストン外の大気圧、第2項はピストン内の等圧変化 面積ひずみエネルギーとして採用
+#areascale(C)+1/areascale(C)-2 第1項はピストン外の大気圧、第2項はピストン内の断熱変化のようなもの 面積ひずみエネルギーとして採用
 unboundedshearenergy(C)=a2b2(C)/areascale(C)-2
+tanomega(C)=sqrt(a2b2(C)/areascale(C)-2)
 unboundedareaenergy(C)=areascale(C)+1/areascale(C)-2
 #
 #神谷(2012)「ただし、各図法は、Esnを最小とするように、拡大または縮小を行っている。」
